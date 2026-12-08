@@ -1,0 +1,59 @@
+# Data & Feature Store Configuration
+project:
+  name: "spotify-track-popularity-predictor"
+  version: "0.1.0"
+
+paths:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  cache_dir: ".cache/ingestion"
+  kaggle_tracks: "data/raw/kaggle_spotify_tracks.parquet"
+  spotify_enriched: "data/raw/spotify_api_metadata.parquet"
+  musicbrainz_enriched: "data/raw/musicbrainz_metadata.parquet"
+  lyrics_features: "data/raw/lyrics_extracted_features.parquet"
+  audio_embeddings: "data/raw/audio_signal_embeddings.parquet"
+  temporal_snapshots: "data/raw/weekly_popularity_snapshots.parquet"
+  cleaned_tracks: "data/interim/tracks_cleaned.parquet"
+  holdout_train_val: "data/processed/train_val.parquet"
+  holdout_test: "data/processed/holdout_test.parquet"
+
+ingestion:
+  kaggle:
+    dataset_version: "v1.0"
+    collection_date: "2026-12-08"
+  spotify_api:
+    enabled: false
+    batch_size: 50
+    max_retries: 3
+    backoff_factor: 1.5
+    rate_limit_rps: 5.0
+  musicbrainz:
+    enabled: false
+    user_agent: "SpotifyPopularityAcademicResearch/0.1 (contact@university.edu)"
+    max_retries: 3
+    rate_limit_rps: 1.0  # MusicBrainz strict 1 req/sec policy
+  lyrics:
+    enabled: false
+    store_raw_text: false  # MUST stay false for copyright compliance
+    embedding_model: "intfloat/multilingual-e5-base"
+  audio_signal:
+    enabled: false
+    store_raw_audio: false  # MUST stay false per ToS; cache embeddings only
+    sample_rate: 22050
+    duration_sec: 30.0
+    n_mels: 128
+    backbone: "mert-v1-95m"
+
+cleaning:
+  deduplicate_by: "isrc"
+  dedup_keep_strategy: "max_popularity"  # Group duplicate ISRCs, keep highest popularity
+  fallback_dedup_keys: ["normalized_title", "normalized_artist"]
+  flag_zero_popularity: true
+  exclude_zero_popularity: false
+  valid_year_range: [1920, 2027]
+
+holdout:
+  test_size: 0.15
+  strategy: "group_artist"  # Isolate unseen artists/tracks once at the beginning
+  random_state: 42

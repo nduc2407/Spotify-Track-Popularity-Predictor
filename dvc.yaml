@@ -1,0 +1,23 @@
+stages:
+  clean_and_validate:
+    cmd: python -m src.pipeline.cli clean --data-config configs/data.yaml
+    deps:
+      - src/pipeline/cleaning.py
+      - src/validation/schemas.py
+      - configs/data.yaml
+    outs:
+      - data/interim/tracks_cleaned.parquet
+      - data/processed/train_val.parquet
+      - data/processed/holdout_test.parquet
+
+  train_baseline:
+    cmd: python -m src.pipeline.cli train --data-config configs/data.yaml --model-config configs/model.yaml --exp-config configs/exp.yaml
+    deps:
+      - src/features/
+      - src/models/
+      - src/evaluation/
+      - data/processed/train_val.parquet
+      - configs/model.yaml
+      - configs/exp.yaml
+    outs:
+      - outputs/baseline_metrics.json

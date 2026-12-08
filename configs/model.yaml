@@ -1,0 +1,140 @@
+# Feature Blocks & Model Architecture Configuration
+feature_blocks:
+  A_audio:
+    enabled: true
+    scaler: "standard"  # Fit strictly on train fold
+    numeric_cols:
+      - "danceability"
+      - "energy"
+      - "loudness"
+      - "speechiness"
+      - "acousticness"
+      - "instrumentalness"
+      - "liveness"
+      - "valence"
+      - "tempo"
+      - "duration_ms"
+    categorical_cols:
+      - "key"
+      - "mode"
+      - "time_signature"
+
+  B_metadata:
+    enabled: true
+    oof_folds: 5
+    oof_smoothing: 10.0
+    target_encode_cols:
+      - "genre"
+      - "language"
+    raw_cols:
+      - "explicit"
+      - "release_year"
+      - "release_season"
+      - "num_artists"
+      - "title_length"
+
+  C_artist:
+    enabled: true
+    hit_threshold: 75.0
+    strict_point_in_time: true  # Compute strictly from tracks with release_date < current
+
+  D_album:
+    enabled: true
+    major_label_keywords:
+      - "universal"
+      - "sony"
+      - "warner"
+      - "columbia"
+      - "atlantic"
+      - "interscope"
+      - "republic"
+      - "capitol"
+      - "rca"
+      - "def jam"
+
+  E_lyrics:
+    enabled: false
+    pca_components: 32  # Fit PCA strictly on train fold
+
+  F_signal:
+    enabled: false
+    pca_components: 64
+
+models:
+  tabular:
+    default_family: "lightgbm"
+    dummy:
+      strategy: "mean"
+    ridge:
+      alpha: 1.0
+    lasso:
+      alpha: 0.1
+    random_forest:
+      n_estimators: 300
+      max_depth: 16
+      n_jobs: -1
+    extra_trees:
+      n_estimators: 300
+      max_depth: 16
+      n_jobs: -1
+    lightgbm:
+      n_estimators: 500
+      learning_rate: 0.05
+      num_leaves: 63
+      subsample_for_bin: 50000
+      colsample_bytree: 0.8
+      subsample: 0.8
+      early_stopping_rounds: 50
+    xgboost:
+      n_estimators: 500
+      learning_rate: 0.05
+      max_depth: 7
+      colsample_bytree: 0.8
+      subsample: 0.8
+    catboost:
+      iterations: 600
+      learning_rate: 0.05
+      depth: 7
+      verbose: 0
+    mlp:
+      hidden_dims: [128, 64]
+      dropout: 0.2
+      lr: 0.001
+      epochs: 30
+      batch_size: 256
+
+  multimodal:
+    tabular_hidden_dims: [128, 64]
+    projection_dim: 64
+    fusion_type: "gated_attention"  # Options: concat, gated_attention
+    modality_dropout_prob: 0.2      # Randomly mask a modality block during training
+    head_hidden_dim: 64
+    dropout: 0.2
+    loss: "huber"                   # Options: huber, mse
+    lr: 0.001
+    weight_decay: 0.0001
+    batch_size: 128
+    epochs: 40
+    patience: 7
+    freeze_pretrained_stage1: true
+
+  temporal:
+    horizons_weeks: [4, 12]
+    min_history_weeks: 4
+    rnn_type: "gru"                 # Options: lstm, gru
+    hidden_dim: 64
+    num_layers: 2
+    lr: 0.001
+    epochs: 30
+
+  quantile:
+    quantiles: [0.1, 0.5, 0.9]
+    conformal_alpha: 0.2            # 80% coverage interval [1 - alpha]
+    calibration_fraction: 0.2
+
+tuning:
+  enabled: false
+  sampler: "tpe"
+  n_trials: 100
+  timeout_sec: 3600
+  ensemble_meta_alpha: 1.0

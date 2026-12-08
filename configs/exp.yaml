@@ -1,0 +1,89 @@
+# Experiment Design, Splits & Statistical Protocol Configuration
+tracking:
+  mlflow_uri: "mlruns"
+  experiment_name: "spotify_popularity_predictor"
+  log_artifacts: true
+
+protocol:
+  n_splits: 5
+  seeds: [42, 123, 2026]
+  temporal_cutoff_year: 2022
+  bootstrap_iterations: 1000
+  confidence_level: 0.95
+  multiple_test_correction: "holm-bonferroni"
+  primary_metric: "rmse"
+  binary_top_quantile: 0.85  # Top 15% as "hit" class
+  ranking_ndcg_k: 10
+
+splits:
+  S1_random:
+    type: "kfold"
+    shuffle: true
+  S2_group_artist:
+    type: "group_kfold"
+    group_col: "artist_id"
+  S3_temporal:
+    type: "temporal"
+    time_col: "release_year"
+    cutoff: 2022
+  S4_group_genre:
+    type: "leave_group_out"
+    group_col: "genre"
+
+fairness:
+  group_columns:
+    - "genre"
+    - "language"
+    - "label_country"
+    - "artist_tier"
+  alert_mae_gap: 5.0
+
+monitoring:
+  psi_threshold: 0.2
+  ks_alpha: 0.05
+  mae_degradation_pct_threshold: 0.15
+
+experiments:
+  E1_cumulative_ablation:
+    description: "Cumulative feature ablation A -> A+B -> A+B+C -> +D -> +E -> +F"
+    split: "S2_group_artist"
+    block_sets:
+      - ["A"]
+      - ["A", "B"]
+      - ["A", "B", "C"]
+      - ["A", "B", "C", "D"]
+      - ["A", "B", "C", "D", "E"]
+      - ["A", "B", "C", "D", "E", "F"]
+  E2_leave_one_out_ablation:
+    description: "Leave-one-block-out from full feature set"
+    split: "S2_group_artist"
+  E3_split_leakage_comparison:
+    description: "Quantify random split inflation vs artist/temporal/genre splits"
+    splits: ["S1_random", "S2_group_artist", "S3_temporal", "S4_group_genre"]
+    blocks: ["A", "B", "C", "D"]
+  E4_model_comparison:
+    description: "Compare tabular baselines/boosting vs multimodal gated fusion"
+    split: "S2_group_artist"
+  E5_target_transformations:
+    description: "Target variants: raw, log1p, rank, drop_zero"
+    transforms: ["raw", "log1p", "rank", "drop_zero"]
+    split: "S2_group_artist"
+  E6_task_formulations:
+    description: "Regression, binary top-15%, 5-class ordinal, LambdaRank"
+    tasks: ["regression", "binary", "multiclass", "ranking"]
+    split: "S2_group_artist"
+  E7_cold_start_artists:
+    description: "Strict evaluation on unseen cold-start artists only"
+    split: "S2_group_artist"
+  E8_fairness_audit:
+    description: "Subgroup error and signed bias audit across genre, language, region"
+    split: "S2_group_artist"
+  E9_temporal_trajectory:
+    description: "Predict popularity at t+4 and t+12 weeks post-release"
+    horizons: [4, 12]
+  E10_robustness:
+    description: "Seed stability, Gaussian feature noise, missing modality stress test"
+    noise_levels: [0.0, 0.05, 0.15]
+  E11_uncertainty_intervals:
+    description: "Quantile regression (0.1, 0.5, 0.9) and split conformal calibration"
+    split: "S2_group_artist"
