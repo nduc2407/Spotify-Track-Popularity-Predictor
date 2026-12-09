@@ -1,6 +1,6 @@
 # Experiment Design, Splits & Statistical Protocol Configuration
 tracking:
-  mlflow_uri: "mlruns"
+  mlflow_uri: "sqlite:///mlruns/mlflow.db"
   experiment_name: "spotify_popularity_predictor"
   log_artifacts: true
 

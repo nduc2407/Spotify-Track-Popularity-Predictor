@@ -24,7 +24,10 @@ UNIT_INTERVAL_COLS = [
 
 def build_pandera_track_schema(min_year: int = 1920, max_year: int = 2027) -> Any:
     """Build formal Pandera DataFrameSchema when `pandera` is installed."""
-    import pandera as pa
+    try:
+        import pandera.pandas as pa
+    except ImportError:
+        import pandera as pa
 
     columns: dict[str, Any] = {
         "track_id": pa.Column(str, nullable=False, unique=True),

@@ -41,10 +41,17 @@ logger = logging.getLogger(__name__)
 class MLflowTrackerAdapter:
     """Logs runs, params, dataset SHA-256 hashes, and metrics to MLflow (with local JSON fallback)."""
 
-    def __init__(self, tracking_uri: str = "mlruns", experiment_name: str = "spotify_popularity") -> None:
+    def __init__(
+        self,
+        tracking_uri: str = "sqlite:///mlruns/mlflow.db",
+        experiment_name: str = "spotify_popularity",
+    ) -> None:
         self.tracking_uri = tracking_uri
         self.experiment_name = experiment_name
         self._local_log: list[dict[str, Any]] = []
+        if tracking_uri.startswith("sqlite:///"):
+            db_rel = tracking_uri.removeprefix("sqlite:///")
+            Path(db_rel).parent.mkdir(parents=True, exist_ok=True)
 
     def log_experiment_run(
         self,
@@ -84,7 +91,7 @@ class SpotifyPopularityPipeline:
         self.config = config or PipelineConfig.from_files()
         tracking_cfg = self.config.exp.get("tracking", {})
         self.tracker = MLflowTrackerAdapter(
-            tracking_uri=tracking_cfg.get("mlflow_uri", "mlruns"),
+            tracking_uri=tracking_cfg.get("mlflow_uri", "sqlite:///mlruns/mlflow.db"),
             experiment_name=tracking_cfg.get("experiment_name", "spotify_popularity_predictor"),
         )
 

@@ -20,6 +20,7 @@ data/processed/*
 .cache/
 mlruns/
 mlartifacts/
+*.db
 models_artifacts/
 outputs/
 .pytest_cache/
