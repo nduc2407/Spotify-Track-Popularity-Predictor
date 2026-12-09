@@ -104,7 +104,11 @@ def test_explainability_whatif_recommender_and_drift() -> None:
 
     sim = WhatIfSimulator(fp, bundle["point_model"])
     w_res = sim.simulate(df.iloc[0].to_dict(), {"energy": 0.95, "tempo": 128.0})
-    assert "delta" in w_res and "not causal" in w_res["disclaimer"].lower() or "not a causal" in w_res["disclaimer"].lower()
+    assert (
+        "delta" in w_res
+        and "not causal" in w_res["disclaimer"].lower()
+        or "not a causal" in w_res["disclaimer"].lower()
+    )
 
     rec = SimilarTrackRecommender(bundle["catalog_df"], bundle["catalog_features"])
     recs = rec.find_similar_higher_popularity(str(df.iloc[0]["track_id"]), k=3)

@@ -3,7 +3,7 @@
 Strategies:
 - S1_random: Standard shuffled K-Fold (optimistic leakage benchmark)
 - S2_group_artist: GroupKFold by `artist_id` (zero artist overlap -> cold-start generalization)
-- S3_temporal: Chronological split (`train < cutoff_year`, `val >= cutoff_year`, plus rolling windows)
+- S3_temporal: Chronological split (`train < cutoff_year`, `val >= cutoff_year`, rolling windows)
 - S4_group_genre: Leave-genre-out / GroupKFold by `genre` (cross-genre transfer)
 """
 
@@ -113,7 +113,9 @@ def generate_cv_splits(
 
         if cutoff_year is not None and (years < cutoff_year).any() and (years >= cutoff_year).any():
             # Rolling expanding windows ending around and after cutoff_year
-            candidate_cutoffs = [y for y in unique_years[1:] if (years < y).sum() >= max(5, n // 10)]
+            candidate_cutoffs = [
+                y for y in unique_years[1:] if (years < y).sum() >= max(5, n // 10)
+            ]
             chosen = candidate_cutoffs[-min(n_splits, len(candidate_cutoffs)) :]
             if cutoff_year not in chosen:
                 chosen = [int(cutoff_year)] + [int(c) for c in chosen if c != cutoff_year]

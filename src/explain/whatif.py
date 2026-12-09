@@ -1,4 +1,4 @@
-"""What-If Counterfactual Simulator & Higher-Popularity Similar Track Recommender (Section 9 & 10.1)."""
+"""What-If Counterfactual Simulator & Higher-Popularity Track Recommender (Section 9 & 10.1)."""
 
 from __future__ import annotations
 
@@ -40,7 +40,9 @@ class WhatIfSimulator:
         if hasattr(self.predictor, "net_"):
             mods = self.feature_pipeline.split_modalities(feat_df)
             return np.asarray(self.predictor.predict(mods), dtype=np.float32)
-        return np.asarray(self.predictor.predict(feat_df.to_numpy(dtype=np.float32)), dtype=np.float32)
+        return np.asarray(
+            self.predictor.predict(feat_df.to_numpy(dtype=np.float32)), dtype=np.float32
+        )
 
     def simulate(
         self, base_track_row: dict[str, Any] | pd.DataFrame, changes: dict[str, float]
@@ -56,8 +58,9 @@ class WhatIfSimulator:
 
         for col, new_val in changes.items():
             if col not in EDITABLE_BOUNDS:
+                allowed = sorted(EDITABLE_BOUNDS)
                 raise ValueError(
-                    f"Column '{col}' is not editable in What-If mode. Allowed: {sorted(EDITABLE_BOUNDS)}"
+                    f"Column '{col}' is not editable in What-If mode. Allowed: {allowed}"
                 )
             lo, hi = EDITABLE_BOUNDS[col]
             clamped = float(np.clip(new_val, lo, hi))
@@ -90,9 +93,7 @@ class SimilarTrackRecommender:
             str(tid): idx for idx, tid in enumerate(self.catalog["track_id"].astype(str))
         }
 
-    def find_similar_higher_popularity(
-        self, track_id: str, k: int = 5
-    ) -> list[dict[str, Any]]:
+    def find_similar_higher_popularity(self, track_id: str, k: int = 5) -> list[dict[str, Any]]:
         """Return up to k nearest tracks whose popularity exceeds the query track's popularity."""
         if track_id not in self._id_to_idx:
             raise KeyError(f"track_id '{track_id}' not found in recommender catalog.")
@@ -102,7 +103,7 @@ class SimilarTrackRecommender:
         q_pop = float(self.catalog.loc[q_idx, "popularity"])
 
         sims = self.normalized_vectors @ q_vec
-        higher_mask = (self.catalog["popularity"].to_numpy(dtype=np.float32) > q_pop)
+        higher_mask = self.catalog["popularity"].to_numpy(dtype=np.float32) > q_pop
         higher_mask[q_idx] = False
 
         candidate_indices = np.where(higher_mask)[0]

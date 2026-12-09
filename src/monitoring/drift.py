@@ -122,7 +122,7 @@ def export_evidently_drift_report(
     current_df: pd.DataFrame,
     output_html_path: str | Path = "outputs/evidently_drift_report.html",
 ) -> Path | None:
-    """Generate an interactive Evidently DataDriftPreset HTML report when `evidently` is installed."""
+    """Generate an Evidently DataDriftPreset HTML report when `evidently` is installed."""
     try:
         from evidently.metric_preset import DataDriftPreset
         from evidently.report import Report

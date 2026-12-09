@@ -16,7 +16,7 @@ def compute_feature_attributions(
     x_background: np.ndarray,
     feature_names: list[str],
 ) -> np.ndarray:
-    """Compute local SHAP attributions [N, D] (uses `shap` if installed, else marginal interventional Shapley)."""
+    """Compute local SHAP attributions [N, D] (`shap` or marginal interventional Shapley)."""
     x_exp = np.nan_to_num(np.asarray(x_explain, dtype=np.float32), nan=0.0)
     x_bg = np.nan_to_num(np.asarray(x_background, dtype=np.float32), nan=0.0)
 
@@ -66,7 +66,7 @@ def aggregate_block_level_shap(
         idxs = [name_to_idx[c] for c in cols if c in name_to_idx]
         if not idxs:
             continue
-        # Sum signed SHAP contributions across all dimensions inside the block (additivity property!)
+        # Sum signed SHAP contributions across all dimensions inside the block (additivity)
         block_contrib = np.sum(shap_values[:, idxs], axis=1)
         local_blocks[block_id] = block_contrib
         global_mean_abs[block_id] = float(np.mean(np.abs(block_contrib)))
@@ -93,7 +93,7 @@ def top_k_contributors_for_instance(
 
 
 def compute_shap_stability(global_importance_runs: list[np.ndarray]) -> float:
-    """Mean pairwise Spearman correlation of global |SHAP| vectors across folds & seeds (Section 8)."""
+    """Mean pairwise Spearman correlation of global |SHAP| vectors across folds & seeds."""
     n_runs = len(global_importance_runs)
     if n_runs < 2:
         return 1.0
@@ -122,7 +122,17 @@ def analyze_prediction_errors(
     worst = work.sort_values("abs_error", ascending=False).head(top_n)
     cols_keep = [
         c
-        for c in ["track_id", "track_name", "artist_name", "genre", "release_year", "y_true", "y_pred", "residual", "abs_error"]
+        for c in [
+            "track_id",
+            "track_name",
+            "artist_name",
+            "genre",
+            "release_year",
+            "y_true",
+            "y_pred",
+            "residual",
+            "abs_error",
+        ]
         if c in worst.columns
     ]
 
@@ -134,7 +144,11 @@ def analyze_prediction_errors(
     )
     bucket_summary = (
         work.groupby("pop_bucket", observed=False)[["abs_error", "residual"]]
-        .agg(count=("abs_error", "count"), mae=("abs_error", "mean"), signed_bias=("residual", "mean"))
+        .agg(
+            count=("abs_error", "count"),
+            mae=("abs_error", "mean"),
+            signed_bias=("residual", "mean"),
+        )
         .reset_index()
         .to_dict(orient="records")
     )

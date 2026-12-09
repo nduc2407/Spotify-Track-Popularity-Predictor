@@ -42,7 +42,7 @@ class BaseFeatureBlock(ABC):
 
 
 class LinearPCAReducer:
-    """Deterministic SVD-based PCA fitted strictly on training embeddings (no sklearn dependency required)."""
+    """Deterministic SVD-based PCA fitted strictly on training embeddings."""
 
     def __init__(self, n_components: int = 32) -> None:
         self.n_components = n_components
@@ -124,9 +124,7 @@ class FeaturePipeline:
         frames = [block.transform(df).reset_index(drop=True) for block in self.blocks]
         return pd.concat(frames, axis=1)
 
-    def split_modalities(
-        self, features_df: pd.DataFrame
-    ) -> dict[str, np.ndarray]:
+    def split_modalities(self, features_df: pd.DataFrame) -> dict[str, np.ndarray]:
         """Partition transformed features into tabular (A-D), lyrics (E), and audio (F) arrays."""
         tab_cols: list[str] = []
         for bid in ("A", "B", "C", "D"):

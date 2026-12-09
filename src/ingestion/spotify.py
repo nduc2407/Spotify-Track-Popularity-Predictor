@@ -161,9 +161,7 @@ def generate_synthetic_spotify_dataset(
     rng = np.random.default_rng(seed)
     artist_ids = [f"art_{i:04d}" for i in range(n_artists)]
     artist_names = [f"Artist {i:04d}" for i in range(n_artists)]
-    artist_followers_map = {
-        aid: int(np.exp(rng.uniform(6.0, 15.5))) for aid in artist_ids
-    }
+    artist_followers_map = {aid: int(np.exp(rng.uniform(6.0, 15.5))) for aid in artist_ids}
     artist_base_skill = {aid: rng.normal(0.0, 12.0) for aid in artist_ids}
 
     genres = ["pop", "hip-hop", "rock", "edm", "latin", "indie", "r-n-b", "k-pop"]
@@ -199,7 +197,11 @@ def generate_synthetic_spotify_dataset(
         tempo = float(np.clip(rng.normal(120.0, 24.0), 50.0, 220.0))
         followers = artist_followers_map[aid]
         genre = str(rng.choice(genres, p=[0.24, 0.18, 0.14, 0.12, 0.10, 0.09, 0.07, 0.06]))
-        lang = "en" if genre in {"pop", "rock", "hip-hop"} and rng.random() < 0.75 else str(rng.choice(languages))
+        lang = (
+            "en"
+            if genre in {"pop", "rock", "hip-hop"} and rng.random() < 0.75
+            else str(rng.choice(languages))
+        )
         label = str(rng.choice(labels))
         country = "US" if lang == "en" and rng.random() < 0.6 else str(rng.choice(countries))
 
@@ -257,9 +259,7 @@ def generate_synthetic_spotify_dataset(
         }
         # Pre-extracted synthetic lyrics & audio embedding dimensions (no raw text/audio stored)
         for d in range(16):
-            row[f"lyrics_emb_{d}"] = float(
-                0.15 * valence + rng.normal(0.0, 1.0)
-            )
+            row[f"lyrics_emb_{d}"] = float(0.15 * valence + rng.normal(0.0, 1.0))
         for d in range(16):
             row[f"audio_emb_{d}"] = float(
                 0.20 * energy + 0.15 * danceability + rng.normal(0.0, 1.0)

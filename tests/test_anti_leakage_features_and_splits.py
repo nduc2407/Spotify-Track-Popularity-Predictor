@@ -14,18 +14,55 @@ def test_artist_feature_block_strictly_prevents_future_and_sameday_leakage() -> 
     """Changing a future or same-day track's popularity MUST NOT alter earlier track features."""
     df_a = pd.DataFrame(
         [
-            {"track_id": "t1", "artist_id": "a1", "artist_followers": 1000, "release_date": "2020-01-10", "release_year": 2020, "popularity": 20.0},
-            {"track_id": "t2", "artist_id": "a1", "artist_followers": 1000, "release_date": "2021-05-15", "release_year": 2021, "popularity": 40.0},
-            {"track_id": "t3_same_day", "artist_id": "a1", "artist_followers": 1000, "release_date": "2021-05-15", "release_year": 2021, "popularity": 95.0},
-            {"track_id": "t4_future", "artist_id": "a1", "artist_followers": 1000, "release_date": "2023-08-01", "release_year": 2023, "popularity": 99.0},
-            {"track_id": "t5_other", "artist_id": "a2", "artist_followers": 500, "release_date": "2019-03-01", "release_year": 2019, "popularity": 30.0},
+            {
+                "track_id": "t1",
+                "artist_id": "a1",
+                "artist_followers": 1000,
+                "release_date": "2020-01-10",
+                "release_year": 2020,
+                "popularity": 20.0,
+            },
+            {
+                "track_id": "t2",
+                "artist_id": "a1",
+                "artist_followers": 1000,
+                "release_date": "2021-05-15",
+                "release_year": 2021,
+                "popularity": 40.0,
+            },
+            {
+                "track_id": "t3_same_day",
+                "artist_id": "a1",
+                "artist_followers": 1000,
+                "release_date": "2021-05-15",
+                "release_year": 2021,
+                "popularity": 95.0,
+            },
+            {
+                "track_id": "t4_future",
+                "artist_id": "a1",
+                "artist_followers": 1000,
+                "release_date": "2023-08-01",
+                "release_year": 2023,
+                "popularity": 99.0,
+            },
+            {
+                "track_id": "t5_other",
+                "artist_id": "a2",
+                "artist_followers": 500,
+                "release_date": "2019-03-01",
+                "release_year": 2019,
+                "popularity": 30.0,
+            },
         ]
     )
 
-    # Perturb future track t4_future and same-day track t3_same_day drastically (keep global prior fixed via t5_other)
+    # Perturb future t4_future and same-day t3_same_day drastically (keep global prior fixed)
     df_b = df_a.copy()
     df_b.loc[df_b["track_id"] == "t4_future", "popularity"] = 1.0
-    df_b.loc[df_b["track_id"] == "t5_other", "popularity"] = 30.0 + (99.0 - 1.0)  # keep global mean identical
+    df_b.loc[df_b["track_id"] == "t5_other", "popularity"] = 30.0 + (
+        99.0 - 1.0
+    )  # keep global mean identical
 
     block_a = ArtistFeatureBlock(hit_threshold=75.0, prior_smoothing=0.0).fit(df_a)
     block_b = ArtistFeatureBlock(hit_threshold=75.0, prior_smoothing=0.0).fit(df_b)
@@ -37,7 +74,7 @@ def test_artist_feature_block_strictly_prevents_future_and_sameday_leakage() -> 
     assert feat_a.loc[0, "art_prior_track_count"] == 0.0
     assert feat_a.loc[0, "art_has_prior_hit"] == 0.0
 
-    # Track t2 (2021-05-15): must ONLY see t1 (2020-01-10, pop=20), NOT t3_same_day (pop=95) or t4_future (pop=99)
+    # Track t2 (2021-05-15): must ONLY see t1 (pop=20), NOT t3_same_day (95) or t4_future (99)
     assert feat_a.loc[1, "art_prior_track_count"] == 1.0
     assert feat_a.loc[1, "art_prior_mean_popularity"] == 20.0
     assert feat_a.loc[1, "art_has_prior_hit"] == 0.0

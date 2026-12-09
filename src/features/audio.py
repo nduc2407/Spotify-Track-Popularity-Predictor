@@ -48,10 +48,9 @@ class AudioFeatureBlock(BaseFeatureBlock):
 
         # Interaction & domain terms
         if "danceability" in df.columns and "energy" in df.columns:
-            out["aud_energy_x_danceability"] = (
-                pd.to_numeric(df["energy"], errors="coerce")
-                * pd.to_numeric(df["danceability"], errors="coerce")
-            )
+            out["aud_energy_x_danceability"] = pd.to_numeric(
+                df["energy"], errors="coerce"
+            ) * pd.to_numeric(df["danceability"], errors="coerce")
 
         # Cyclical pitch class encoding for musical key (0..11)
         key_vals = pd.to_numeric(df.get("key", 0), errors="coerce").fillna(0.0)

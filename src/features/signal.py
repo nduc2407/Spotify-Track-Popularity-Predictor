@@ -1,7 +1,7 @@
 """Block F: Raw Audio Signal Features (30s Log-Mel Spectrogram & Pretrained Audio Embeddings).
 
 Anti-leakage & ToS compliance guarantee:
-- Consumes cached embeddings (MERT / CLAP / PANNs) or transient waveform arrays without storing raw audio.
+- Consumes cached embeddings (MERT/CLAP/PANNs) or transient waveforms without storing raw audio.
 - PCA projection is fit strictly on training data.
 """
 
@@ -32,7 +32,9 @@ def compute_log_mel_summary(
     except ImportError:
         # Lightweight FFT power-band fallback when librosa is not installed
         frame_len = min(2048, y.size)
-        spec = np.abs(np.fft.rfft(y[: frame_len * max(1, y.size // frame_len)].reshape(-1, frame_len), axis=1))
+        spec = np.abs(
+            np.fft.rfft(y[: frame_len * max(1, y.size // frame_len)].reshape(-1, frame_len), axis=1)
+        )
         log_spec = np.log1p(spec)
         splits = np.array_split(log_spec.mean(axis=0), n_mels)
         means = np.array([float(s.mean()) if s.size > 0 else 0.0 for s in splits], dtype=np.float32)

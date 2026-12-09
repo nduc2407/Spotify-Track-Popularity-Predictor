@@ -42,7 +42,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 app = FastAPI(
     title="Spotify Track Popularity Predictor API",
     version="0.1.0",
-    description="Multimodal popularity inference, conformal intervals, SHAP explanations & What-If analysis.",
+    description=(
+        "Multimodal popularity inference, conformal intervals, SHAP explanations & What-If."
+    ),
 )
 
 _STATE: dict[str, Any] = {}
@@ -98,7 +100,9 @@ async def audit_and_rate_limit_middleware(request: Request, call_next: Any) -> A
     return response
 
 
-def _resolve_track_row(bundle: dict[str, Any], track_id: str | None, features_obj: Any) -> pd.DataFrame:
+def _resolve_track_row(
+    bundle: dict[str, Any], track_id: str | None, features_obj: Any
+) -> pd.DataFrame:
     if features_obj is not None:
         return pd.DataFrame([features_obj.model_dump()])
     catalog: pd.DataFrame = bundle["catalog_df"]

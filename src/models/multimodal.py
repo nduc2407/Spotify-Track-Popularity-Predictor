@@ -2,7 +2,7 @@
 
 Architecture:
   Tabular (Blocks A-D) -> MLP Encoder ----┐
-  Lyrics  (Block E)    -> Linear + Norm --┼-> Fusion (Concat or Gated Attention) -> MLP Head -> Popularity
+  Lyrics  (Block E)    -> Linear + Norm --┼-> Fusion (Concat/Gated Attn) -> MLP Head -> Popularity
   Audio   (Block F)    -> Linear + Norm --┘
 
 Includes Modality Dropout during training so the network degrades gracefully when lyrics or
@@ -126,7 +126,7 @@ class MultimodalFusionNet(nn.Module):
         )
 
     def _apply_modality_dropout(self, presence: torch.Tensor) -> torch.Tensor:
-        """Randomly drop modalities during training while always keeping >= 1 modality active per sample."""
+        """Randomly drop modalities during training while keeping >= 1 modality active."""
         if not self.training or self.modality_dropout_prob <= 0.0 or presence.size(1) <= 1:
             return presence
         keep_draw = (torch.rand_like(presence) >= self.modality_dropout_prob).float()
@@ -135,9 +135,7 @@ class MultimodalFusionNet(nn.Module):
         none_left = dropped.sum(dim=1, keepdim=True) == 0
         return torch.where(none_left, presence, dropped)
 
-    def forward(
-        self, inputs: dict[str, torch.Tensor]
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, inputs: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
         batch_size = next(iter(inputs.values())).size(0)
         device = next(self.parameters()).device
 
@@ -173,7 +171,7 @@ class MultimodalFusionNet(nn.Module):
 
 
 class MultimodalPopularityPredictor:
-    """Scikit-style trainer wrapping MultimodalFusionNet with AdamW, Huber/MSE, and early stopping."""
+    """Trainer wrapping MultimodalFusionNet with AdamW, Huber/MSE, and early stopping."""
 
     def __init__(
         self,
@@ -253,9 +251,7 @@ class MultimodalPopularityPredictor:
             torch.as_tensor(aud, dtype=torch.float32),
             torch.as_tensor(y_train, dtype=torch.float32),
         )
-        loader = DataLoader(
-            ds, batch_size=min(self.batch_size, max(1, len(y_train))), shuffle=True
-        )
+        loader = DataLoader(ds, batch_size=min(self.batch_size, max(1, len(y_train))), shuffle=True)
 
         best_val_loss = float("inf")
         best_state: dict[str, Any] | None = None

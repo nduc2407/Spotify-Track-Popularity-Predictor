@@ -58,9 +58,7 @@ def render_prediction_tab(bundle: dict[str, Any]) -> None:
         )
         tid = parse_spotify_track_id(url_or_id)
         matched = catalog.loc[catalog["track_id"].astype(str) == tid]
-        base_row = (
-            matched.iloc[0].to_dict() if not matched.empty else catalog.iloc[0].to_dict()
-        )
+        base_row = matched.iloc[0].to_dict() if not matched.empty else catalog.iloc[0].to_dict()
 
         danceability = st.slider("Danceability", 0.0, 1.0, float(base_row["danceability"]), 0.01)
         energy = st.slider("Energy", 0.0, 1.0, float(base_row["energy"]), 0.01)
@@ -97,9 +95,9 @@ def render_prediction_tab(bundle: dict[str, Any]) -> None:
         st.markdown("**Top 5 yếu tố đóng góp (SHAP):**")
         st.dataframe(pd.DataFrame(top5), use_container_width=True)
 
-        block_shap = aggregate_block_level_shap(
-            shap_vals, fp.feature_names, fp.block_feature_map
-        )["local_block_contributions"]
+        block_shap = aggregate_block_level_shap(shap_vals, fp.feature_names, fp.block_feature_map)[
+            "local_block_contributions"
+        ]
         block_df = pd.DataFrame(
             [{"Khối": k, "Đóng góp SHAP": float(v[0])} for k, v in block_shap.items()]
         )
@@ -138,7 +136,9 @@ def render_exploration_tab(bundle: dict[str, Any]) -> None:
         st.bar_chart(
             pd.DataFrame(
                 {"Count": hist_vals},
-                index=[f"{int(hist_edges[i])}-{int(hist_edges[i+1])}" for i in range(len(hist_vals))],
+                index=[
+                    f"{int(hist_edges[i])}-{int(hist_edges[i + 1])}" for i in range(len(hist_vals))
+                ],
             )
         )
     with c2:
@@ -189,7 +189,8 @@ def render_models_tab(bundle: dict[str, Any]) -> None:
         st.json(edata)
     else:
         st.caption(
-            "Chạy `python -m src.pipeline.cli experiment --code core` để xuất bảng Ablation E1 & So sánh Split E3."
+            "Chạy `python -m src.pipeline.cli experiment --code core` "
+            "để xuất bảng Ablation E1 & So sánh Split E3."
         )
 
 

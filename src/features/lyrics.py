@@ -36,15 +36,25 @@ class LyricsFeatureBlock(BaseFeatureBlock):
 
     def _extract_stats(self, df: pd.DataFrame) -> pd.DataFrame:
         n = len(df)
-        wc = pd.to_numeric(df.get("lyrics_word_count", pd.Series(np.nan, index=df.index)), errors="coerce")
-        ttr = pd.to_numeric(df.get("lyrics_ttr", pd.Series(np.nan, index=df.index)), errors="coerce")
-        sent = pd.to_numeric(df.get("lyrics_sentiment", pd.Series(np.nan, index=df.index)), errors="coerce")
-        topic = pd.to_numeric(df.get("lyrics_topic_id", pd.Series(0, index=df.index)), errors="coerce").fillna(0.0)
+        wc = pd.to_numeric(
+            df.get("lyrics_word_count", pd.Series(np.nan, index=df.index)), errors="coerce"
+        )
+        ttr = pd.to_numeric(
+            df.get("lyrics_ttr", pd.Series(np.nan, index=df.index)), errors="coerce"
+        )
+        sent = pd.to_numeric(
+            df.get("lyrics_sentiment", pd.Series(np.nan, index=df.index)), errors="coerce"
+        )
+        topic = pd.to_numeric(
+            df.get("lyrics_topic_id", pd.Series(0, index=df.index)), errors="coerce"
+        ).fillna(0.0)
         has_lyrics = (~wc.isna() & (wc.fillna(0) > 0)).astype(np.float32)
 
         return pd.DataFrame(
             {
-                "lyr_has_lyrics": has_lyrics if len(has_lyrics) == n else np.zeros(n, dtype=np.float32),
+                "lyr_has_lyrics": has_lyrics
+                if len(has_lyrics) == n
+                else np.zeros(n, dtype=np.float32),
                 "lyr_log_word_count": np.log1p(wc.clip(lower=0.0)),
                 "lyr_ttr": ttr,
                 "lyr_sentiment": sent,

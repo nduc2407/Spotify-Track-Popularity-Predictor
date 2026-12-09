@@ -1,4 +1,4 @@
-"""Tabular model zoo, target transformations, task variants, Optuna tuning, and stacking ensemble."""
+"""Tabular model zoo, target transformations, task variants, Optuna tuning, and stacking."""
 
 from __future__ import annotations
 
@@ -22,14 +22,16 @@ class _NativeDummyRegressor:
 
 
 class _NativeRidgeRegressor:
-    """Closed-form L2-regularized linear regressor (Cholesky/SVD) fallback when sklearn is absent."""
+    """Closed-form L2 linear regressor (Cholesky/SVD) fallback when sklearn is absent."""
 
     def __init__(self, alpha: float = 1.0) -> None:
         self.alpha = alpha
         self.coef_: np.ndarray | None = None
         self.intercept_: float = 0.0
 
-    def fit(self, x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None) -> _NativeRidgeRegressor:
+    def fit(
+        self, x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray | None = None
+    ) -> _NativeRidgeRegressor:
         x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0)
         y_arr = np.asarray(y, dtype=np.float64)
         if sample_weight is not None:
@@ -42,7 +44,9 @@ class _NativeRidgeRegressor:
 
         reg = np.eye(x_aug.shape[1], dtype=np.float64) * self.alpha
         reg[0, 0] = 0.0  # Do not regularize bias term
-        theta = np.linalg.solve(x_aug.T @ x_aug + reg + 1e-8 * np.eye(x_aug.shape[1]), x_aug.T @ y_w)
+        theta = np.linalg.solve(
+            x_aug.T @ x_aug + reg + 1e-8 * np.eye(x_aug.shape[1]), x_aug.T @ y_w
+        )
         self.intercept_ = float(theta[0])
         self.coef_ = theta[1:]
         return self
@@ -90,7 +94,9 @@ class _TorchTabularMLP:
         layers: list[nn.Module] = []
         prev = in_dim
         for h in self.hidden_dims:
-            layers.extend([nn.Linear(prev, h), nn.LayerNorm(h), nn.GELU(), nn.Dropout(self.dropout)])
+            layers.extend(
+                [nn.Linear(prev, h), nn.LayerNorm(h), nn.GELU(), nn.Dropout(self.dropout)]
+            )
             prev = h
         layers.append(nn.Linear(prev, self.out_dim))
         net = nn.Sequential(*layers)
@@ -246,13 +252,21 @@ class TabularPopularityModel:
         if self.family == "random_forest":
             from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
-            cls = RandomForestRegressor if self.task in {"regression", "ranking"} else RandomForestClassifier
+            cls = (
+                RandomForestRegressor
+                if self.task in {"regression", "ranking"}
+                else RandomForestClassifier
+            )
             return cls(random_state=self.seed, **p)
 
         if self.family == "extra_trees":
             from sklearn.ensemble import ExtraTreesClassifier, ExtraTreesRegressor
 
-            cls = ExtraTreesRegressor if self.task in {"regression", "ranking"} else ExtraTreesClassifier
+            cls = (
+                ExtraTreesRegressor
+                if self.task in {"regression", "ranking"}
+                else ExtraTreesClassifier
+            )
             return cls(random_state=self.seed, **p)
 
         if self.family == "lightgbm":
@@ -294,11 +308,7 @@ class TabularPopularityModel:
     ) -> TabularPopularityModel:
         x_arr = np.nan_to_num(np.asarray(x, dtype=np.float32), nan=0.0)
         y_arr = np.asarray(y)
-        y_fit = (
-            self.target_transformer.fit_transform(y_arr)
-            if self.task == "regression"
-            else y_arr
-        )
+        y_fit = self.target_transformer.fit_transform(y_arr) if self.task == "regression" else y_arr
         self.estimator_ = self._instantiate()
 
         if self.task == "ranking" and hasattr(self.estimator_, "fit") and group_sizes is not None:
@@ -334,7 +344,7 @@ class TabularPopularityModel:
 
 
 class StackingRidgeEnsemble:
-    """Section 6.5 Ensemble: Ridge meta-learner / non-negative blending over base model predictions."""
+    """Section 6.5 Ensemble: Ridge meta-learner blending over base model predictions."""
 
     def __init__(self, alpha: float = 1.0) -> None:
         self.meta = _NativeRidgeRegressor(alpha=alpha)

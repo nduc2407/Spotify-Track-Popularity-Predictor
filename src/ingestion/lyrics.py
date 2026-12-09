@@ -14,10 +14,28 @@ import numpy as np
 import pandas as pd
 
 _POSITIVE_LEXICON = {
-    "love", "happy", "shine", "bright", "dance", "joy", "dream", "good", "smile", "party"
+    "love",
+    "happy",
+    "shine",
+    "bright",
+    "dance",
+    "joy",
+    "dream",
+    "good",
+    "smile",
+    "party",
 }
 _NEGATIVE_LEXICON = {
-    "sad", "pain", "cry", "dark", "lonely", "broken", "hurt", "hate", "tears", "lost"
+    "sad",
+    "pain",
+    "cry",
+    "dark",
+    "lonely",
+    "broken",
+    "hurt",
+    "hate",
+    "tears",
+    "lost",
 }
 
 

@@ -1,4 +1,4 @@
-"""Data merging, key normalization, ISRC deduplication, and zero-popularity handling (Section 3.2)."""
+"""Data merging, key normalization, ISRC deduplication, and zero-popularity flags (Section 3.2)."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def merge_multimodal_sources(
     lyrics_features: pd.DataFrame | None = None,
     audio_embeddings: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    """Merge Kaggle base tracks with optional Spotify API, MusicBrainz, Lyrics, and Audio vectors."""
+    """Merge Kaggle base tracks with optional Spotify, MusicBrainz, Lyrics, and Audio vectors."""
     merged = base_tracks.copy()
     if spotify_meta is not None and not spotify_meta.empty:
         merged = merged.merge(spotify_meta, on="track_id", how="left", suffixes=("", "_sp"))
@@ -154,9 +154,7 @@ def clean_and_deduplicate_tracks(
     work = work.sort_values("track_id", kind="mergesort").reset_index(drop=True)
 
     # 4. Validate quality via Pandera schema
-    work = validate_cleaned_tracks(
-        work, min_year=min_yr, max_year=max_yr, check_unique_isrc=True
-    )
+    work = validate_cleaned_tracks(work, min_year=min_yr, max_year=max_yr, check_unique_isrc=True)
 
     report = CleaningReport(
         initial_rows=initial_rows,

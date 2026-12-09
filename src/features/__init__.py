@@ -20,7 +20,7 @@ def build_feature_pipeline(
     enabled_blocks: list[str] | None = None,
     seed: int = 42,
 ) -> FeaturePipeline:
-    """Instantiate a FeaturePipeline with selected blocks (for normal training or E1/E2 ablation)."""
+    """Instantiate a FeaturePipeline with selected blocks (normal training or E1/E2 ablation)."""
     fb_cfg = (model_cfg or {}).get("feature_blocks", {})
 
     def _is_on(block_letter: str, cfg_key: str, default: bool = True) -> bool:

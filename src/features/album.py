@@ -59,9 +59,7 @@ class AlbumFeatureBlock(BaseFeatureBlock):
         self._global_prior = float(np.nanmean(target)) if len(target) > 0 else 40.0
 
         countries = (
-            df.get("label_country", pd.Series("UNK", index=df.index))
-            .fillna("UNK")
-            .astype(str)
+            df.get("label_country", pd.Series("UNK", index=df.index)).fillna("UNK").astype(str)
         )
         freqs = countries.value_counts(normalize=True)
         self._country_freq = {str(k): float(v) for k, v in freqs.items()}
@@ -161,9 +159,7 @@ class AlbumFeatureBlock(BaseFeatureBlock):
                 "alb_country_freq": countries.map(self._country_freq)
                 .fillna(0.0)
                 .astype(np.float32),
-                "alb_country_is_anglo": countries.isin({"US", "GB", "CA", "AU"}).astype(
-                    np.float32
-                ),
+                "alb_country_is_anglo": countries.isin({"US", "GB", "CA", "AU"}).astype(np.float32),
                 "alb_label_prior_mean_pop": prior_label_pop,
             },
             index=df.index,

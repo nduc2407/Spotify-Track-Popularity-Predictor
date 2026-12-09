@@ -22,7 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("clean", help="Clean, deduplicate ISRCs, validate with Pandera, and split holdout")
+    sub.add_parser(
+        "clean", help="Clean, deduplicate ISRCs, validate with Pandera, and split holdout"
+    )
 
     tr_p = sub.add_parser("train", help="Run baseline CV evaluation and export serving bundle")
     tr_p.add_argument("--output", default="outputs/baseline_metrics.json")
@@ -30,7 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     exp_p = sub.add_parser("experiment", help="Run research experiment E1..E11")
     exp_p.add_argument("--code", default="E1", help="Experiment ID (E1..E8, E10, E11, or core)")
-    exp_p.add_argument("--full", action="store_true", help="Run full 5x3 CV instead of fast dry-run")
+    exp_p.add_argument(
+        "--full", action="store_true", help="Run full 5x3 CV instead of fast dry-run"
+    )
     exp_p.add_argument("--output", default="outputs/experiment_results.json")
 
     return parser
@@ -70,7 +74,9 @@ def main(argv: list[str] | None = None) -> int:
         train_val_df, _, _ = pipeline.prepare_data(use_synthetic_if_missing=True)
         codes = ["E1", "E3", "E4", "E11"] if args.code.lower() == "core" else [args.code.upper()]
         results = {
-            c: pipeline.run_experiment_suite(train_val_df, experiment_code=c, fast_mode=not args.full)
+            c: pipeline.run_experiment_suite(
+                train_val_df, experiment_code=c, fast_mode=not args.full
+            )
             for c in codes
         }
         out_path = Path(args.output)

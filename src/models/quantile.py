@@ -146,9 +146,7 @@ class ConformalIntervalPredictor:
         self.q_hat_ = float(np.quantile(scores, level, method="higher"))
         return self
 
-    def predict_interval(
-        self, x: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def predict_interval(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return `(median_pred, lower_bound, upper_bound)` clipped to `[0, 100]`."""
         qs = self.base_quantile_model.predict_quantiles(x)
         med = qs[0.5]

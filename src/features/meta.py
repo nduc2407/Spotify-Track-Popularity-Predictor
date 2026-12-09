@@ -72,7 +72,9 @@ class MetadataFeatureBlock(BaseFeatureBlock):
         ).astype(np.float32)
 
         if "release_date" in df.columns:
-            months = pd.to_datetime(df["release_date"], errors="coerce").dt.month.fillna(6).astype(int)
+            months = (
+                pd.to_datetime(df["release_date"], errors="coerce").dt.month.fillna(6).astype(int)
+            )
         else:
             months = pd.Series(6, index=df.index)
         seasons = months.map(_month_to_season)
@@ -110,9 +112,7 @@ class MetadataFeatureBlock(BaseFeatureBlock):
                 .astype(str)
                 .reset_index(drop=True)
             )
-            self._te_maps[col] = self._compute_smoothed_map(
-                cats, target, self._global_target_mean
-            )
+            self._te_maps[col] = self._compute_smoothed_map(cats, target, self._global_target_mean)
             freqs = cats.value_counts(normalize=True)
             self._freq_maps[col] = {str(k): float(v) for k, v in freqs.items()}
 
@@ -156,7 +156,9 @@ class MetadataFeatureBlock(BaseFeatureBlock):
                     tr_mask = fold_ids != f
                     va_mask = fold_ids == f
                     fold_prior = float(target[tr_mask].mean())
-                    fold_map = self._compute_smoothed_map(cats[tr_mask], target[tr_mask], fold_prior)
+                    fold_map = self._compute_smoothed_map(
+                        cats[tr_mask], target[tr_mask], fold_prior
+                    )
                     oof_vals[va_mask] = (
                         cats[va_mask].map(fold_map).fillna(fold_prior).to_numpy(dtype=np.float32)
                     )
@@ -174,11 +176,7 @@ class MetadataFeatureBlock(BaseFeatureBlock):
         for col in self.target_encode_cols:
             cats = df.get(col, pd.Series("unknown", index=df.index)).fillna("unknown").astype(str)
             out[f"meta_{col}_te"] = (
-                cats.map(self._te_maps[col])
-                .fillna(self._global_target_mean)
-                .astype(np.float32)
+                cats.map(self._te_maps[col]).fillna(self._global_target_mean).astype(np.float32)
             )
-            out[f"meta_{col}_freq"] = (
-                cats.map(self._freq_maps[col]).fillna(0.0).astype(np.float32)
-            )
+            out[f"meta_{col}_freq"] = cats.map(self._freq_maps[col]).fillna(0.0).astype(np.float32)
         return out[self._feature_names]

@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 class MLflowTrackerAdapter:
-    """Logs runs, params, dataset SHA-256 hashes, and metrics to MLflow (with local JSON fallback)."""
+    """Logs runs, params, dataset SHA-256 hashes, and metrics to MLflow (or local JSON)."""
 
     def __init__(
         self,
@@ -85,7 +85,7 @@ class MLflowTrackerAdapter:
 
 
 class SpotifyPopularityPipeline:
-    """Master pipeline orchestrating Cleaning, Anti-Leakage CV, Experiments E1-E11, and Serving Export."""
+    """Master pipeline orchestrating Cleaning, Anti-Leakage CV, E1-E11, and Serving Export."""
 
     def __init__(self, config: PipelineConfig | None = None) -> None:
         self.config = config or PipelineConfig.from_files()
@@ -98,14 +98,20 @@ class SpotifyPopularityPipeline:
     def prepare_data(
         self, raw_df: pd.DataFrame | None = None, use_synthetic_if_missing: bool = True
     ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-        """Load raw data (or synthetic fallback), clean/validate, and isolate locked holdout test."""
+        """Load raw data (or synthetic), clean/validate, and isolate locked holdout test."""
         paths_cfg = self.config.data.get("paths", {})
         clean_cfg = self.config.data.get("cleaning", {})
         holdout_cfg = self.config.data.get("holdout", {})
 
         if raw_df is None:
-            raw_path = Path(paths_cfg.get("kaggle_tracks", "data/raw/kaggle_spotify_tracks.parquet"))
-            if raw_path.exists() or raw_path.with_suffix(".pkl").exists() or raw_path.with_suffix(".csv").exists():
+            raw_path = Path(
+                paths_cfg.get("kaggle_tracks", "data/raw/kaggle_spotify_tracks.parquet")
+            )
+            if (
+                raw_path.exists()
+                or raw_path.with_suffix(".pkl").exists()
+                or raw_path.with_suffix(".csv").exists()
+            ):
                 raw_df = load_dataframe(raw_path)
             elif use_synthetic_if_missing:
                 logger.info("Raw dataset not found at %s; generating synthetic dataset.", raw_path)
@@ -119,7 +125,9 @@ class SpotifyPopularityPipeline:
             exclude_zero_popularity=bool(clean_cfg.get("exclude_zero_popularity", False)),
             valid_year_range=(int(yr_range[0]), int(yr_range[1])),
         )
-        save_dataframe(cleaned_df, paths_cfg.get("cleaned_tracks", "data/interim/tracks_cleaned.parquet"))
+        save_dataframe(
+            cleaned_df, paths_cfg.get("cleaned_tracks", "data/interim/tracks_cleaned.parquet")
+        )
 
         train_val_df, holdout_test_df = isolate_holdout_test(
             cleaned_df,
@@ -127,8 +135,12 @@ class SpotifyPopularityPipeline:
             strategy=str(holdout_cfg.get("strategy", "group_artist")),
             seed=int(holdout_cfg.get("random_state", 42)),
         )
-        save_dataframe(train_val_df, paths_cfg.get("holdout_train_val", "data/processed/train_val.parquet"))
-        save_dataframe(holdout_test_df, paths_cfg.get("holdout_test", "data/processed/holdout_test.parquet"))
+        save_dataframe(
+            train_val_df, paths_cfg.get("holdout_train_val", "data/processed/train_val.parquet")
+        )
+        save_dataframe(
+            holdout_test_df, paths_cfg.get("holdout_test", "data/processed/holdout_test.parquet")
+        )
 
         meta = {
             "cleaning_report": report.to_dict(),
@@ -185,7 +197,9 @@ class SpotifyPopularityPipeline:
 
                 if noise_std > 0.0:
                     rng = np.random.default_rng(seed)
-                    x_va_df = x_va_df + rng.normal(0.0, noise_std, size=x_va_df.shape).astype(np.float32)
+                    x_va_df = x_va_df + rng.normal(0.0, noise_std, size=x_va_df.shape).astype(
+                        np.float32
+                    )
 
                 if use_multimodal:
                     mm_cfg = self.config.model.get("models", {}).get("multimodal", {})
@@ -208,10 +222,16 @@ class SpotifyPopularityPipeline:
                 else:
                     top_q = float(proto.get("binary_top_quantile", 0.85))
                     bin_thresh = float(np.quantile(y_tr_raw, top_q))
-                    y_tr_task = popularity_to_task_labels(y_tr_raw, task=task, binary_threshold=bin_thresh)
-                    y_eval = popularity_to_task_labels(y_va_raw, task=task, binary_threshold=bin_thresh)
+                    y_tr_task = popularity_to_task_labels(
+                        y_tr_raw, task=task, binary_threshold=bin_thresh
+                    )
+                    y_eval = popularity_to_task_labels(
+                        y_va_raw, task=task, binary_threshold=bin_thresh
+                    )
 
-                    tab_params = self.config.model.get("models", {}).get("tabular", {}).get(model_family, {})
+                    tab_params = (
+                        self.config.model.get("models", {}).get("tabular", {}).get(model_family, {})
+                    )
                     model = TabularPopularityModel(
                         family=model_family,
                         task=task if task != "ranking" else "regression",
@@ -307,7 +327,11 @@ class SpotifyPopularityPipeline:
         fast_mode: bool = True,
     ) -> dict[str, Any]:
         """Execute structured research experiments E1..E11 (Section 7.2)."""
-        seeds = [42] if fast_mode else list(self.config.exp.get("protocol", {}).get("seeds", [42, 123, 2026]))
+        seeds = (
+            [42]
+            if fast_mode
+            else list(self.config.exp.get("protocol", {}).get("seeds", [42, 123, 2026]))
+        )
         n_splits = 3 if fast_mode else int(self.config.exp.get("protocol", {}).get("n_splits", 5))
         default_family = str(
             self.config.model.get("models", {}).get("tabular", {}).get("default_family", "lightgbm")
@@ -367,13 +391,25 @@ class SpotifyPopularityPipeline:
 
         if code == "E4":
             tab_dummy = self.evaluate_cv(
-                df, blocks=["A", "B", "C", "D"], model_family="dummy", n_splits=n_splits, seeds=seeds
+                df,
+                blocks=["A", "B", "C", "D"],
+                model_family="dummy",
+                n_splits=n_splits,
+                seeds=seeds,
             )
             tab_ridge = self.evaluate_cv(
-                df, blocks=["A", "B", "C", "D"], model_family="ridge", n_splits=n_splits, seeds=seeds
+                df,
+                blocks=["A", "B", "C", "D"],
+                model_family="ridge",
+                n_splits=n_splits,
+                seeds=seeds,
             )
             tab_boost = self.evaluate_cv(
-                df, blocks=list(ALL_BLOCK_IDS), model_family=default_family, n_splits=n_splits, seeds=seeds
+                df,
+                blocks=list(ALL_BLOCK_IDS),
+                model_family=default_family,
+                n_splits=n_splits,
+                seeds=seeds,
             )
             mm_gated = self.evaluate_cv(
                 df, blocks=list(ALL_BLOCK_IDS), use_multimodal=True, n_splits=n_splits, seeds=seeds
@@ -392,18 +428,32 @@ class SpotifyPopularityPipeline:
             runs = {}
             for tf in ("raw", "log1p", "rank"):
                 runs[tf] = self.evaluate_cv(
-                    df, blocks=["A", "B", "C", "D"], model_family=default_family, target_transform=tf, n_splits=n_splits, seeds=seeds
+                    df,
+                    blocks=["A", "B", "C", "D"],
+                    model_family=default_family,
+                    target_transform=tf,
+                    n_splits=n_splits,
+                    seeds=seeds,
                 )
             non_zero_df = df.loc[df["popularity"] > 0].reset_index(drop=True)
             runs["exclude_zero"] = self.evaluate_cv(
-                non_zero_df, blocks=["A", "B", "C", "D"], model_family=default_family, n_splits=n_splits, seeds=seeds
+                non_zero_df,
+                blocks=["A", "B", "C", "D"],
+                model_family=default_family,
+                n_splits=n_splits,
+                seeds=seeds,
             )
             return {"experiment": "E5_target_transformations", "runs": runs}
 
         if code == "E6":
             runs = {
                 tsk: self.evaluate_cv(
-                    df, blocks=["A", "B", "C", "D"], model_family=default_family, task=tsk, n_splits=n_splits, seeds=seeds
+                    df,
+                    blocks=["A", "B", "C", "D"],
+                    model_family=default_family,
+                    task=tsk,
+                    n_splits=n_splits,
+                    seeds=seeds,
                 )
                 for tsk in ("regression", "binary", "multiclass", "ranking")
             }
@@ -425,10 +475,20 @@ class SpotifyPopularityPipeline:
                 df, blocks=list(ALL_BLOCK_IDS), use_multimodal=True, n_splits=n_splits, seeds=seeds
             )
             noisy_mm = self.evaluate_cv(
-                df, blocks=list(ALL_BLOCK_IDS), use_multimodal=True, noise_std=0.15, n_splits=n_splits, seeds=seeds
+                df,
+                blocks=list(ALL_BLOCK_IDS),
+                use_multimodal=True,
+                noise_std=0.15,
+                n_splits=n_splits,
+                seeds=seeds,
             )
             missing_lyrics_mm = self.evaluate_cv(
-                df, blocks=list(ALL_BLOCK_IDS), use_multimodal=True, drop_modality_eval="lyrics", n_splits=n_splits, seeds=seeds
+                df,
+                blocks=list(ALL_BLOCK_IDS),
+                use_multimodal=True,
+                drop_modality_eval="lyrics",
+                n_splits=n_splits,
+                seeds=seeds,
             )
             return {
                 "experiment": "E10_robustness",
@@ -451,7 +511,9 @@ class SpotifyPopularityPipeline:
             x_cal = fp.transform(cal_df).to_numpy(dtype=np.float32)
             x_eval = fp.transform(eval_df).to_numpy(dtype=np.float32)
 
-            alpha = float(self.config.model.get("models", {}).get("quantile", {}).get("conformal_alpha", 0.2))
+            alpha = float(
+                self.config.model.get("models", {}).get("quantile", {}).get("conformal_alpha", 0.2)
+            )
             cqr = ConformalIntervalPredictor(alpha=alpha, seed=42)
             cqr.fit_and_calibrate(
                 x_fit,
@@ -461,7 +523,11 @@ class SpotifyPopularityPipeline:
             )
             _, lo, hi = cqr.predict_interval(x_eval)
             stats = cqr.evaluate_intervals(eval_df["popularity"].to_numpy(dtype=np.float32), lo, hi)
-            return {"experiment": "E11_conformal_intervals", "target_coverage": 1.0 - alpha, **stats}
+            return {
+                "experiment": "E11_conformal_intervals",
+                "target_coverage": 1.0 - alpha,
+                **stats,
+            }
 
         raise ValueError(f"Unsupported experiment code: {experiment_code}")
 
@@ -471,7 +537,7 @@ class SpotifyPopularityPipeline:
         artifact_path: str | Path = "outputs/serving_bundle.pkl",
         blocks: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Train full pipeline + conformal interval calibrator and export serving bundle for FastAPI/Streamlit."""
+        """Train full pipeline + conformal calibrator and export serving bundle for API/UI."""
         seed_everything(42)
         n = len(train_df)
         perm = np.random.default_rng(42).permutation(n)
